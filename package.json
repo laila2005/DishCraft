@@ -22,7 +22,7 @@
     "multer": "^2.0.1",
     "nodemailer": "^7.0.4",
     "resend": "^4.6.0",
-    "mongodb": "^6.17.0",
+    "mongodb": "^7.9.0",
     "react-quill": "^2.0.0"
   },
   "devDependencies": {
