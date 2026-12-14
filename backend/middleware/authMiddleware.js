@@ -1,13 +1,12 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-// Middleware to verify JWT token with debug logging
+// Middleware to verify JWT token (never log the token itself)
 const authenticateToken = async (req, res, next) => {
   try {
     // Get token from header
     const authHeader = req.headers.authorization;
     const token = authHeader && authHeader.split(" ")[1]; // Bearer TOKEN
-    console.log("[AUTH] Incoming token:", token);
 
     if (!token) {
       console.log("[AUTH] No token provided");

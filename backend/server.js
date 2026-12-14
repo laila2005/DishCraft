@@ -335,14 +335,19 @@ const generateRecipe = async (req, res) => {
 
 // User authentication routes
 app.post("/api/register", async (req, res) => {
-  const { email, password, name, role } = req.body;
+  const { email, password, name } = req.body;
 
-  if (!email || !password || !name || !role) {
+  if (!email || !password || !name) {
     return res.status(400).json({
       message: "All fields are required.",
-      error: "Missing required fields: email, password, name, or role."
+      error: "Missing required fields: email, password or name."
     });
   }
+
+  // Only the public roles can be self-assigned. "admin" must never come from
+  // the request body; anything else falls back to a regular user.
+  const SELF_SERVICE_ROLES = ["user", "chef"];
+  const role = SELF_SERVICE_ROLES.includes(req.body.role) ? req.body.role : "user";
 
   try {
     // Check if user already exists
