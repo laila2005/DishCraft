@@ -27,6 +27,13 @@ const userSchema = new mongoose.Schema({
     enum: ["user", "chef", "admin"],
     default: "user",
   },
+  // Chef accounts need admin approval: someone who asks to be a chef stays a
+  // regular "user" with chefStatus "pending" until an admin approves them.
+  chefStatus: {
+    type: String,
+    enum: ["none", "pending", "approved", "rejected"],
+    default: "none",
+  },
   profilePhoto: {
     type: String,
     default: "",

@@ -344,10 +344,10 @@ app.post("/api/register", async (req, res) => {
     });
   }
 
-  // Only the public roles can be self-assigned. "admin" must never come from
-  // the request body; anything else falls back to a regular user.
-  const SELF_SERVICE_ROLES = ["user", "chef"];
-  const role = SELF_SERVICE_ROLES.includes(req.body.role) ? req.body.role : "user";
+  // Nobody can self-assign a privileged role. Everyone registers as "user";
+  // asking for "chef" only files an application that an admin must approve.
+  const role = "user";
+  const chefStatus = req.body.role === "chef" ? "pending" : "none";
 
   try {
     // Check if user already exists
@@ -365,17 +365,21 @@ app.post("/api/register", async (req, res) => {
       name: name || email.split("@")[0], // fallback to email prefix
       email,
       password,                          // plain text (will be hashed by hook)
-      role
+      role,
+      chefStatus
     });
 
     await newUser.save();
     res.status(201).json({
-      message: "User registered successfully.",
+      message: chefStatus === "pending"
+        ? "Registered. Your chef application is pending admin approval; you can log in as a regular user meanwhile."
+        : "User registered successfully.",
       user: {
         _id: newUser._id,
         name: newUser.name,
         email: newUser.email,
-        role: newUser.role
+        role: newUser.role,
+        chefStatus: newUser.chefStatus
       }
     });
   } catch (error) {
@@ -396,6 +400,41 @@ app.post("/api/register", async (req, res) => {
 
 
 //
+
+// Admin: review chef applications
+app.get("/api/admin/chef-applications", authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const users = await User.find({ chefStatus: "pending" }).select("name email createdAt chefStatus");
+    res.json({ applications: users });
+  } catch (error) {
+    console.error("Error listing chef applications:", error);
+    res.status(500).json({ message: "Could not load chef applications." });
+  }
+});
+
+app.put("/api/admin/chef-applications/:id", authenticateToken, requireAdmin, async (req, res) => {
+  const { decision } = req.body;
+  if (!["approve", "reject"].includes(decision)) {
+    return res.status(400).json({ message: 'decision must be "approve" or "reject".' });
+  }
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user || user.chefStatus !== "pending") {
+      return res.status(404).json({ message: "No pending chef application for this user." });
+    }
+    if (decision === "approve") {
+      user.role = "chef";
+      user.chefStatus = "approved";
+    } else {
+      user.chefStatus = "rejected";
+    }
+    await user.save();
+    res.json({ message: `Application ${decision}d.`, user: { _id: user._id, role: user.role, chefStatus: user.chefStatus } });
+  } catch (error) {
+    console.error("Error updating chef application:", error);
+    res.status(500).json({ message: "Could not update the application." });
+  }
+});
 
 app.post("/api/login", async (req, res) => {
   const { email, password } = req.body;
