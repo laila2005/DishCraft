@@ -27,7 +27,7 @@
     "mongoose": "^8.16.0",
     "multer": "^2.0.1",
     "nodemailer": "^7.0.4",
-    "resend": "^4.6.0"
+    "resend": "^6.51.2"
   },
   "engines": {
     "node": "20.x"
